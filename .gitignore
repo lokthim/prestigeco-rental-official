@@ -1,0 +1,16 @@
+*.db
+*.log
+*.pyc
+*.sqlite
+.DS_Store
+.env
+.env.*
+.env.local
+.idea/
+.idea/.env
+.vscode/
+Thumbs.db
+__pycache__/
+logs/
+node_modules/
+venv/

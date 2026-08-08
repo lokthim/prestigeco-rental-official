@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sovereign & Prestige Co. — Register</title>
+  <style>
+    body {
+      font-family: sans-serif;
+      background: #2d2d2d;
+      color: #e8edf5;
+      display: flex;
+      justify-content: center;
+      padding: 3rem 1rem;
+      margin: 0;
+    }
+
+    .card {
+      background: #ffffff;
+      border: 1px solid #777777;
+      border-radius: 12px;
+      padding: 2rem;
+      width: 100%;
+      max-width: 400px;
+      box-sizing: border-box;
+    }
+
+    h2 {
+      margin-bottom: 1.5rem;
+      color: #2d2d2d;
+      font-size: 1.5rem;
+    }
+
+    .field-group {
+      margin-bottom: 1rem;
+    }
+
+    label {
+      display: block;
+      font-size: 0.82rem;
+      color: #222222;
+      margin-bottom: 0.3rem;
+    }
+
+    input {
+      width: 100%;
+      padding: 0.6rem 0.75rem;
+      background: #ffffff;
+      border: 1px solid #000000;
+      border-radius: 6px;
+      color: #000000;
+      font-size: 0.88rem;
+      box-sizing: border-box;
+    }
+
+    input:focus {
+      outline: none;
+      border-color: #00b47e;
+    }
+
+    button {
+      width: 100%;
+      padding: 0.75rem;
+      background: #f5c842;
+      color: #000;
+      border: none;
+      border-radius: 6px;
+      font-size: 0.9rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    button:hover {
+      background: #000000;
+      color: #ffffff;
+    }
+
+    #result {
+      margin-top: 1rem;
+      padding: 0.75rem;
+      border-radius: 6px;
+      font-size: 0.82rem;
+      display: none;
+    }
+
+    #result.success {
+      background: rgba(0, 229, 160, 0.1);
+      color: #00e5a0;
+      border: 1px solid rgba(0, 229, 160, 0.3);
+    }
+
+    #result.error {
+      background: rgba(255, 94, 122, 0.1);
+      color: #ff5e7a;
+      border: 1px solid rgba(255, 94, 122, 0.3);
+    }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h2>Create Account</h2>
+
+    <form id="register-form">
+      <div class="field-group">
+        <label for="full_name">Full Name</label>
+        <input type="text" id="full_name" name="full_name" placeholder="Ali Hassan" required>
+      </div>
+
+      <div class="field-group">
+        <label for="email">Email Address</label>
+        <input type="email" id="email" name="email" placeholder="ali@example.com" required>
+      </div>
+
+      <div class="field-group">
+        <label for="phone">Phone (optional)</label>
+        <input type="tel" id="phone" name="phone" placeholder="+60 12-345 6789">
+      </div>
+
+      <div class="field-group">
+        <label for="password">Password (min. 8 characters)</label>
+        <input type="password" id="password" name="password" placeholder="••••••••" required>
+      </div>
+
+      <button type="submit">Create Account</button>
+    </form>
+
+    <div id="result" aria-live="polite"></div>
+  </div>
+
+  <script>
+    document.getElementById('register-form').addEventListener('submit', function (event) {
+      event.preventDefault();
+      register();
+    });
+
+    function getApiBaseUrl() {
+      // This page is served by nginx (frontend container, port 8081),
+      // but the actual API lives on the api-gateway container (port 8000).
+      // Reuse whatever hostname the browser used to reach this page,
+      // just swap the port — works for localhost, 127.0.0.1, or the
+      // VM's bridge IP without hardcoding any one of them.
+      if (typeof window !== 'undefined' && window.location && window.location.hostname) {
+        return `http://${window.location.hostname}:8000`;
+      }
+      return 'http://localhost:8000';
+    }
+
+    async function register() {
+      const result = document.getElementById('result');
+      result.style.display = 'none';
+      result.className = '';
+
+      const body = {
+        full_name: document.getElementById('full_name').value,
+        email: document.getElementById('email').value,
+        phone: document.getElementById('phone').value,
+        password: document.getElementById('password').value,
+      };
+
+      try {
+        const res = await fetch(`${getApiBaseUrl()}/api/auth/register`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify(body),
+        });
+
+        const text = await res.text();
+        let data = {};
+
+        try {
+          data = text ? JSON.parse(text) : {};
+        } catch {
+          data = { error: text || 'Unexpected server response' };
+        }
+
+        result.style.display = 'block';
+
+        if (res.ok) {
+          result.className = 'success';
+          result.textContent = `✅ ${data.message} (User ID: ${data.userId})`;
+        } else {
+          result.className = 'error';
+          result.textContent = `❌ ${data.error || 'Registration failed'}`;
+        }
+      } catch (err) {
+        result.style.display = 'block';
+        result.className = 'error';
+        result.textContent = `❌ Network error: ${err.message}`;
+      }
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,36 @@
+<!-- Save as docs/index.html -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sovereign &amp; Prestige Co. — Car Rental Platform</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 700px;
+           margin: 0 auto; padding: 2rem 1rem; background: #2d2d2d; color: #e8edf5; }
+    h1 { color: #f5c842; } h2 { color: #00b47e; border-bottom: 1px solid #555; padding-bottom:.4rem; }
+    code { background: #1a1a1a; padding: .1rem .4rem; border-radius: 4px; color: #00b47e; }
+    .badge { display:inline-block; background:#3a3a3a; border:1px solid #555;
+             border-radius:4px; padding:.2rem .6rem; font-size:.8rem; margin:.2rem; }
+  </style>
+</head>
+<body>
+  <h1>🏎️ Sovereign &amp; Prestige Co.</h1>
+  <p>A microservices-based car rental platform built with Node.js, Docker, MySQL, MongoDB, and Redis.</p>
+  <span class="badge">Node.js</span> <span class="badge">Docker</span>
+  <span class="badge">MySQL</span> <span class="badge">MongoDB</span>
+  <span class="badge">Redis</span> <span class="badge">GitHub Actions</span>
+  <h2>Architecture</h2>
+  <ul>
+    <li><strong>User Service</strong> — JWT authentication, port 3004</li>
+    <li><strong>Rental Service</strong> — Vehicle catalogue CRUD + ratings, port 3002</li>
+    <li><strong>Order Service</strong> — Bookings + cart via Redis/MongoDB, port 3003</li>
+    <li><strong>API Gateway</strong> — Single entry point, auth middleware, request routing, port 8000</li>
+  </ul>
+  <h2>Quick Start</h2>
+  <pre><code>git clone https://github.com/YOUR-USERNAME/prestigeco-rental
+cd prestigeco-rental
+docker compose up -d --build</code></pre>
+  <p>Frontend: <code>http://localhost:8081</code> &nbsp;·&nbsp; API Gateway: <code>http://localhost:8000</code></p>
+</body>
+</html>
