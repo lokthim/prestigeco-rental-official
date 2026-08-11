@@ -1,3 +1,4 @@
+#added ci.yml file to run automated tests on push and pull request events
 # Workflow name — appears in the GitHub Actions tab
 name: Run Automated Tests
 
