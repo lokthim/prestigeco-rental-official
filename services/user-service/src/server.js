@@ -67,7 +67,7 @@ app.post('/api/auth/login', async (req, res) => {
 
   try {
     const [rows] = await db.query(
-      'SELECT id, email, password_hash, full_name FROM users WHERE email = ?',
+      'SELECT id, email, password_hash, full_name, role FROM users WHERE email = ?',
       [email]
     );
 
@@ -87,9 +87,15 @@ app.post('/api/auth/login', async (req, res) => {
     // Issue a JWT — the api-gateway's requireAuth middleware expects
     // this as "Authorization: Bearer <token>" on protected routes
     const token = jwt.sign(
-      { id: user.id, email: user.email },
+      { 
+        id: user.id, 
+        userId: user.id, 
+        email: user.email, 
+        name: user.full_name, 
+        role: user.role || 'user' 
+      },
       JWT_SECRET,
-      { expiresIn: '24h' }
+      { expiresIn: process.env.JWT_EXPIRES_IN || '24h' }
     );
 
     res.json({
@@ -97,7 +103,8 @@ app.post('/api/auth/login', async (req, res) => {
       token,
       userId:   user.id,
       fullName: user.full_name,
-      email:    user.email
+      email:    user.email,
+      role:     user.role || 'user' // <--- ADD THIS LINE to show in curl response
     });
 
   } catch (err) {

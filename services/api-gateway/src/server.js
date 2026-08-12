@@ -60,6 +60,88 @@ function proxy(target) {
   });
 }
 
+
+// ── JWT AUTHENTICATION MIDDLEWARE ──
+function authenticateToken(req, res, next) {
+  // Get the Authorization header: "Bearer eyJ..."
+  const authHeader = req.headers['authorization'];
+  const token      = authHeader && authHeader.split(' ')[1];
+
+  // No token at all → 401 Unauthorized
+  if (!token) {
+    return res.status(401).json({ error: 'No token provided. Please log in.' });
+  }
+
+  // Verify the token using our secret
+  jwt.verify(token, process.env.JWT_SECRET, (err, decoded) => {
+    if (err) {
+      // Token is invalid OR has expired
+      return res.status(401).json({ error: 'Invalid or expired token. Please log in again.' });
+    }
+    // Token is valid — attach decoded user info to the request
+    req.user = decoded;  // { userId, email, name, iat, exp }
+    next();              // pass control to the actual route handler
+  });
+}
+
+// ── ROLE AUTHORISATION MIDDLEWARE ──
+// Usage: requireRole('admin') or requireRole('admin', 'owner')
+function requireRole(...roles) {
+  return (req, res, next) => {
+    // authenticateToken must have run first — req.user must exist
+    if (!req.user) {
+      return res.status(401).json({ error: 'Not authenticated' });
+    }
+
+    // Check if the user's role is in the allowed list
+    if (!roles.includes(req.user.role)) {
+      return res.status(403).json({
+        error: `Access denied. This route requires role: ${roles.join(' or ')}.`
+      });
+    }
+
+    next(); // Role is allowed — continue to the route handler
+  };
+}
+
+// ── ADMIN ROUTES ──
+
+/**
+ * GET /api/admin/users
+ * Returns all users with their roles.
+ * Requires: valid JWT (authenticateToken) AND role = admin (requireRole)
+ */
+app.get('/api/admin/users',
+  authenticateToken,          // step 1: must be logged in
+  requireRole('admin'),       // step 2: must be admin
+  (req, res) => {
+    db.query(
+      'SELECT id, name, email, role, created_at FROM users ORDER BY id',
+      (err, results) => {
+        if (err) return res.status(500).json({ error: 'Database error' });
+        res.json({ users: results });
+      }
+    );
+  }
+);
+
+app.get('/api/admin/stats',
+  authenticateToken,
+  requireRole('admin'),
+  (req, res) => {
+    db.query(
+      `SELECT
+        (SELECT COUNT(*) FROM users) AS total_users,
+        (SELECT COUNT(*) FROM users WHERE role = 'admin') AS admin_count,
+        (SELECT COUNT(*) FROM users WHERE role = 'customer') AS customer_count,
+        (SELECT COUNT(*) FROM orders) AS total_orders`,
+      (err, results) => {
+        if (err) return res.status(500).json({ error: 'Database error' });
+        res.json({ stats: results[0], requested_by: req.user.email });
+      }
+    );
+  }
+);
 // ══════════════════════════════════════════════════════
 //  ROUTE TABLE
 // ══════════════════════════════════════════════════════
